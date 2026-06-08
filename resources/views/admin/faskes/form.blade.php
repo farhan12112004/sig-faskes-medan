@@ -1,8 +1,23 @@
 @extends('layouts.admin')
 
-@section('title', 'Tambah Faskes - MediGIS')
-@section('page_title', 'Tambah Data Faskes')
-@section('page_subtitle', 'Isi data fasilitas kesehatan dan pilih titik lokasi pada peta.')
+@php
+    $isEdit = ($mode ?? 'create') === 'edit';
+
+    $jenisValue = old('jenis', $faskes->jenis ?? '');
+    $rawatInapValue = old('rawat_inap', $faskes->rawat_inap ?? false);
+
+    $latValue = old('latitude', $faskes->latitude ?? '');
+    $lngValue = old('longitude', $faskes->longitude ?? '');
+@endphp
+
+@section('title', ($isEdit ? 'Edit Faskes' : 'Tambah Faskes') . ' - MediGIS')
+
+@section('page_title', $isEdit ? 'Edit Data Faskes' : 'Tambah Data Faskes')
+
+@section('page_subtitle', $isEdit
+    ? 'Perbarui data fasilitas kesehatan dan titik lokasi pada peta.'
+    : 'Isi data fasilitas kesehatan dan pilih titik lokasi pada peta.'
+)
 
 @section('content')
 
@@ -10,8 +25,16 @@
 
 <div class="grid xl:grid-cols-[0.95fr_1.05fr] gap-6">
 
-    <form method="POST" action="/admin/faskes" class="panel-card p-6">
+    <form
+        method="POST"
+        action="{{ $isEdit ? '/admin/faskes/' . $faskes->id : '/admin/faskes' }}"
+        class="panel-card p-6">
+
         @csrf
+
+        @if($isEdit)
+            @method('PUT')
+        @endif
 
         <div class="mb-6">
             <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-50 border border-teal-100 text-teal-700 text-[11px] font-medium mb-3">
@@ -20,72 +43,101 @@
             </div>
 
             <h2 class="text-xl font-semibold text-slate-900">
-                Informasi Fasilitas
+                {{ $isEdit ? 'Edit Informasi Fasilitas' : 'Informasi Fasilitas' }}
             </h2>
 
             <p class="text-sm text-slate-500 mt-1">
-                Data ini akan tampil sebagai marker pada peta.
+                {{ $isEdit ? 'Perubahan data akan diperbarui pada marker peta.' : 'Data ini akan tampil sebagai marker pada peta.' }}
             </p>
         </div>
+
+        @if ($errors->any())
+            <div class="mb-5 rounded-2xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">
+                <div class="font-semibold mb-2">
+                    Data belum valid:
+                </div>
+
+                <ul class="list-disc pl-5 space-y-1">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
 
         <div class="space-y-5">
 
             <div>
-                <label class="block text-sm font-medium text-slate-700 mb-2">Nama Faskes</label>
+                <label class="block text-sm font-medium text-slate-700 mb-2">
+                    Nama Faskes
+                </label>
+
                 <input
                     type="text"
                     name="nama"
-                    value="{{ old('nama') }}"
+                    value="{{ old('nama', $faskes->nama ?? '') }}"
                     placeholder="Contoh: Klinik Medan Sehat"
                     class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-teal-500"
                     required>
             </div>
 
             <div>
-                <label class="block text-sm font-medium text-slate-700 mb-2">Jenis</label>
+                <label class="block text-sm font-medium text-slate-700 mb-2">
+                    Jenis
+                </label>
+
                 <select
                     name="jenis"
                     class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-teal-500"
                     required>
                     <option value="">Pilih jenis faskes</option>
-                    <option value="Rumah Sakit Umum">Rumah Sakit Umum</option>
-                    <option value="Rumah Sakit">Rumah Sakit</option>
-                    <option value="Puskesmas">Puskesmas</option>
-                    <option value="Apotek">Apotek</option>
-                    <option value="Klinik">Klinik</option>
-                    <option value="Praktik Dokter Umum">Praktik Dokter Umum</option>
-                    <option value="Praktik Dokter Gigi">Praktik Dokter Gigi</option>
-                    <option value="Laboratorium Medis">Laboratorium Medis</option>
+                    <option value="Rumah Sakit Umum" @selected($jenisValue == 'Rumah Sakit Umum')>Rumah Sakit Umum</option>
+                    <option value="Rumah Sakit" @selected($jenisValue == 'Rumah Sakit')>Rumah Sakit</option>
+                    <option value="Puskesmas" @selected($jenisValue == 'Puskesmas')>Puskesmas</option>
+                    <option value="Apotek" @selected($jenisValue == 'Apotek')>Apotek</option>
+                    <option value="Klinik" @selected($jenisValue == 'Klinik')>Klinik</option>
+                    <option value="Praktik Dokter Umum" @selected($jenisValue == 'Praktik Dokter Umum')>Praktik Dokter Umum</option>
+                    <option value="Praktik Dokter Gigi" @selected($jenisValue == 'Praktik Dokter Gigi')>Praktik Dokter Gigi</option>
+                    <option value="Laboratorium Medis" @selected($jenisValue == 'Laboratorium Medis')>Laboratorium Medis</option>
                 </select>
             </div>
 
             <div>
-                <label class="block text-sm font-medium text-slate-700 mb-2">Alamat</label>
+                <label class="block text-sm font-medium text-slate-700 mb-2">
+                    Alamat
+                </label>
+
                 <textarea
                     name="alamat"
                     rows="3"
                     placeholder="Masukkan alamat lengkap"
                     class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-teal-500"
-                    required>{{ old('alamat') }}</textarea>
+                    required>{{ old('alamat', $faskes->alamat ?? '') }}</textarea>
             </div>
 
             <div class="grid md:grid-cols-2 gap-4">
                 <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-2">Jam Buka</label>
+                    <label class="block text-sm font-medium text-slate-700 mb-2">
+                        Jam Buka
+                    </label>
+
                     <input
                         type="text"
                         name="jam_buka"
-                        value="{{ old('jam_buka') }}"
+                        value="{{ old('jam_buka', $faskes->jam_buka ?? '') }}"
                         placeholder="08.00"
                         class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-teal-500">
                 </div>
 
                 <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-2">Jam Tutup</label>
+                    <label class="block text-sm font-medium text-slate-700 mb-2">
+                        Jam Tutup
+                    </label>
+
                     <input
                         type="text"
                         name="jam_tutup"
-                        value="{{ old('jam_tutup') }}"
+                        value="{{ old('jam_tutup', $faskes->jam_tutup ?? '') }}"
                         placeholder="20.00"
                         class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-teal-500">
                 </div>
@@ -93,24 +145,30 @@
 
             <div class="grid md:grid-cols-2 gap-4">
                 <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-2">Latitude</label>
+                    <label class="block text-sm font-medium text-slate-700 mb-2">
+                        Latitude
+                    </label>
+
                     <input
                         type="text"
                         id="latitude"
                         name="latitude"
-                        value="{{ old('latitude') }}"
+                        value="{{ $latValue }}"
                         placeholder="3.590000"
                         class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-teal-500"
                         required>
                 </div>
 
                 <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-2">Longitude</label>
+                    <label class="block text-sm font-medium text-slate-700 mb-2">
+                        Longitude
+                    </label>
+
                     <input
                         type="text"
                         id="longitude"
                         name="longitude"
-                        value="{{ old('longitude') }}"
+                        value="{{ $lngValue }}"
                         placeholder="98.690000"
                         class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-teal-500"
                         required>
@@ -118,17 +176,30 @@
             </div>
 
             <label class="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 cursor-pointer">
-                <input type="checkbox" name="rawat_inap" value="1" class="rounded border-slate-300 text-teal-700 focus:ring-teal-500">
-                <span class="text-sm text-slate-700">Memiliki fasilitas rawat inap</span>
+                <input
+                    type="checkbox"
+                    name="rawat_inap"
+                    value="1"
+                    class="rounded border-slate-300 text-teal-700 focus:ring-teal-500"
+                    @checked($rawatInapValue)>
+
+                <span class="text-sm text-slate-700">
+                    Memiliki fasilitas rawat inap
+                </span>
             </label>
 
             <div class="flex flex-col md:flex-row gap-3 pt-2">
-                <button class="px-5 py-3 rounded-2xl bg-teal-700 text-white text-sm font-medium hover:bg-teal-800 shadow-sm transition">
+                <button
+                    type="submit"
+                    class="px-5 py-3 rounded-2xl bg-teal-700 text-white text-sm font-medium hover:bg-teal-800 shadow-sm transition">
+
                     <i class="fa-solid fa-floppy-disk mr-2"></i>
-                    Simpan Data
+                    {{ $isEdit ? 'Update Data' : 'Simpan Data' }}
                 </button>
 
-                <a href="/admin/faskes" class="px-5 py-3 rounded-2xl bg-white border border-slate-200 text-slate-700 text-sm font-medium hover:bg-slate-50 transition text-center">
+                <a
+                    href="/admin/faskes"
+                    class="px-5 py-3 rounded-2xl bg-white border border-slate-200 text-slate-700 text-sm font-medium hover:bg-slate-50 transition text-center">
                     Batal
                 </a>
             </div>
@@ -173,8 +244,11 @@
     const inputLat = document.getElementById('latitude');
     const inputLng = document.getElementById('longitude');
 
-    const initialLat = inputLat.value ? parseFloat(inputLat.value) : defaultLat;
-    const initialLng = inputLng.value ? parseFloat(inputLng.value) : defaultLng;
+    const oldLat = parseFloat(inputLat.value);
+    const oldLng = parseFloat(inputLng.value);
+
+    const initialLat = Number.isFinite(oldLat) ? oldLat : defaultLat;
+    const initialLng = Number.isFinite(oldLng) ? oldLng : defaultLng;
 
     const map = L.map('pickMap').setView([initialLat, initialLng], 15);
 
